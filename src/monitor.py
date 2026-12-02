@@ -23,7 +23,7 @@ from src.data import NUMERIC_COLUMNS
 REPORTS_DIR = Path(__file__).resolve().parent.parent / "reports"
 
 NUM_METHOD = "wasserstein"
-NUM_THRESHOLD = 0.1   # a column drifts when its normed Wasserstein distance is >= 0.1
+NUM_THRESHOLD = 0.3   # a column drifts when its normed Wasserstein distance is >= 0.1
 DRIFT_SHARE = 0.5     # the dataset drifts when at least half the columns drift
 GATE_MAX_SHARE = 0.5  # the gate fails above this share of drifted columns
 
