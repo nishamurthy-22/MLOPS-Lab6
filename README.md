@@ -8,21 +8,21 @@ This project is based on the Evidently AI data monitoring lab (`Data_Labs/Data_M
 
 ## Changes from the original lab
 
-| Area | Original lab | This version |
-| --- | --- | --- |
-| Dataset | Adult income (OpenML), downloaded on every run | UCI Air Quality, 9,357 hourly readings over 13 months, committed as a CSV |
-| Where the drift comes from | Made by hand: rows split on `education`, so `education` drifts by construction | Real drift over time: every month compared with the April 2004 reference |
-| Number of comparisons | One | 11 months, each with its own drift and data quality report |
-| Data cleaning | None | Semicolon and comma-decimal parsing, `-200` placeholders turned into missing values, empty columns and rows dropped, `NMHC(GT)` dropped (90% missing) |
-| Data checks | None | Validation that fails with a list of every problem found |
-| Drift method | Evidently's default | Normed Wasserstein distance with a 0.3 threshold, chosen after checking real monthly scores |
-| Drift analysis | One overall result | Drift share for sensors, ground truth, and weather separately, plus a score heatmap |
-| Data quality | `DataSummaryPreset` imported but never used | Data summary report per month, missing-value rate, and device downtime |
-| Model monitoring | None | CO regression model trained on the reference month, MAE, RMSE, and R^2 per month, alert at 1.5x the baseline MAE |
-| Drift gate | None | Fails when more than half the columns drift |
-| Reports | Shown in the notebook, or sent to Evidently Cloud | HTML reports, CSVs, and plots saved in `reports/`, and uploaded by CI on every push |
-| Testing | None | 30 pytest tests |
-| CI | None | GitHub Actions: tests, dataset validation, timeline, model monitoring, drift gate, report artifacts |
+| Area                       | Original lab                                                                   | This version                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dataset                    | Adult income (OpenML), downloaded on every run                                 | UCI Air Quality, 9,357 hourly readings over 13 months, committed as a CSV                                                                             |
+| Where the drift comes from | Made by hand: rows split on `education`, so `education` drifts by construction | Real drift over time: every month compared with the April 2004 reference                                                                              |
+| Number of comparisons      | One                                                                            | 11 months, each with its own drift and data quality report                                                                                            |
+| Data cleaning              | None                                                                           | Semicolon and comma-decimal parsing, `-200` placeholders turned into missing values, empty columns and rows dropped, `NMHC(GT)` dropped (90% missing) |
+| Data checks                | None                                                                           | Validation that fails with a list of every problem found                                                                                              |
+| Drift method               | Evidently's default                                                            | Normed Wasserstein distance with a 0.3 threshold, chosen after checking real monthly scores                                                           |
+| Drift analysis             | One overall result                                                             | Drift share for sensors, ground truth, and weather separately, plus a score heatmap                                                                   |
+| Data quality               | `DataSummaryPreset` imported but never used                                    | Data summary report per month, missing-value rate, and device downtime                                                                                |
+| Model monitoring           | None                                                                           | CO regression model trained on the reference month, MAE, RMSE, and R^2 per month, alert at 1.5x the baseline MAE                                      |
+| Drift gate                 | None                                                                           | Fails when more than half the columns drift                                                                                                           |
+| Reports                    | Shown in the notebook, or sent to Evidently Cloud                              | HTML reports, CSVs, and plots saved in `reports/`, and uploaded by CI on every push                                                                   |
+| Testing                    | None                                                                           | 30 pytest tests                                                                                                                                       |
+| CI                         | None                                                                           | GitHub Actions: tests, dataset validation, timeline, model monitoring, drift gate, report artifacts                                                   |
 
 ---
 
@@ -32,20 +32,20 @@ The [Air Quality dataset](https://archive.ics.uci.edu/dataset/360/air+quality) f
 
 This dataset suits monitoring because the cheap sensors are known to drift over time, and the weather changes with the seasons.
 
-| Column group | Columns |
-| --- | --- |
-| Sensors | `PT08.S1(CO)`, `PT08.S2(NMHC)`, `PT08.S3(NOx)`, `PT08.S4(NO2)`, `PT08.S5(O3)` |
-| Ground truth (reference analyzer) | `CO(GT)`, `C6H6(GT)`, `NOx(GT)`, `NO2(GT)` |
-| Weather | `T` (temperature), `RH` (relative humidity), `AH` (absolute humidity) |
-| Dropped | `NMHC(GT)`, about 90% missing |
+| Column group                      | Columns                                                                       |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| Sensors                           | `PT08.S1(CO)`, `PT08.S2(NMHC)`, `PT08.S3(NOx)`, `PT08.S4(NO2)`, `PT08.S5(O3)` |
+| Ground truth (reference analyzer) | `CO(GT)`, `C6H6(GT)`, `NOx(GT)`, `NO2(GT)`                                    |
+| Weather                           | `T` (temperature), `RH` (relative humidity), `AH` (absolute humidity)         |
+| Dropped                           | `NMHC(GT)`, about 90% missing                                                 |
 
 The raw file has a few quirks, which `src/data.py` handles: it uses `;` as the separator and `,` as the decimal mark, missing values are stored as `-200`, and it has two empty trailing columns and empty rows at the end.
 
-| Missing values | Share |
-| --- | --- |
-| `CO(GT)` | 18.0% |
-| `NO2(GT)`, `NOx(GT)` | 17.5% |
-| Every sensor and weather column | 3.9% |
+| Missing values                  | Share |
+| ------------------------------- | ----- |
+| `CO(GT)`                        | 18.0% |
+| `NO2(GT)`, `NOx(GT)`            | 17.5% |
+| Every sensor and weather column | 3.9%  |
 
 The 3.9% are hours when the whole device was down, so every sensor reading is missing at once. The ground truth has extra gaps because the reference analyzer had its own downtime.
 
@@ -137,30 +137,30 @@ Trains the model on April 2004, scores every later month, and saves the model, t
 python -m pytest -v
 ```
 
-| Output in `reports/` | Contents |
-| --- | --- |
-| `drift_<month>.html` | Evidently drift report against the reference |
-| `quality_<month>.html` | Evidently data summary report |
-| `regression_<month>.html` | Evidently regression report for the CO model |
-| `drift_timeline.csv` | Drift share, group drift shares, gate result, and data quality per month |
-| `drift_scores.csv` | Drift score of every column per month |
-| `drift_timeline.png` | Drift share, score heatmap, and data quality plot |
-| `model_performance.csv` | MAE, RMSE, R^2, and alert per month |
-| `model_performance.png` | Monthly MAE against the baseline, with drift share |
-| `model.joblib` | Trained CO model |
+| Output in `reports/`      | Contents                                                                 |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `drift_<month>.html`      | Evidently drift report against the reference                             |
+| `quality_<month>.html`    | Evidently data summary report                                            |
+| `regression_<month>.html` | Evidently regression report for the CO model                             |
+| `drift_timeline.csv`      | Drift share, group drift shares, gate result, and data quality per month |
+| `drift_scores.csv`        | Drift score of every column per month                                    |
+| `drift_timeline.png`      | Drift share, score heatmap, and data quality plot                        |
+| `model_performance.csv`   | MAE, RMSE, R^2, and alert per month                                      |
+| `model_performance.png`   | Monthly MAE against the baseline, with drift share                       |
+| `model.joblib`            | Trained CO model                                                         |
 
 ---
 
 ## The monitoring pipeline
 
-| Step | Module | What it does |
-| --- | --- | --- |
-| Load and validate | `data.py` | Parses the raw format, turns `-200` into missing values, builds timestamps, and checks columns, row count, duplicate or unsorted timestamps, leftover placeholders, and value ranges |
-| Split | `splits.py` | Uses April 2004 as the reference and every later month with at least 400 rows as a batch to monitor |
-| Drift | `monitor.py` | Runs Evidently's `DataDriftPreset` for one month, summarizes it, saves the HTML report, and applies the drift gate |
-| Timeline | `timeline.py` | Repeats the drift check for every month, adds drift by column group and data quality, and plots the results |
-| Model | `model.py` | Trains a CO model on the reference month and tracks its error every month |
-| CI | `monitoring.yml` | Runs all of the above on every push and uploads `reports/` |
+| Step              | Module           | What it does                                                                                                                                                                         |
+| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Load and validate | `data.py`        | Parses the raw format, turns `-200` into missing values, builds timestamps, and checks columns, row count, duplicate or unsorted timestamps, leftover placeholders, and value ranges |
+| Split             | `splits.py`      | Uses April 2004 as the reference and every later month with at least 400 rows as a batch to monitor                                                                                  |
+| Drift             | `monitor.py`     | Runs Evidently's `DataDriftPreset` for one month, summarizes it, saves the HTML report, and applies the drift gate                                                                   |
+| Timeline          | `timeline.py`    | Repeats the drift check for every month, adds drift by column group and data quality, and plots the results                                                                          |
+| Model             | `model.py`       | Trains a CO model on the reference month and tracks its error every month                                                                                                            |
+| CI                | `monitoring.yml` | Runs all of the above on every push and uploads `reports/`                                                                                                                           |
 
 ---
 
@@ -207,13 +207,13 @@ So instead of a dashboard, every report is saved as a standalone HTML file that 
 
 ## Tests
 
-| File | Tests | What they check |
-| --- | --- | --- |
-| `test_data.py` | 9 | The raw format is parsed, `-200` becomes missing, `NMHC(GT)` is dropped, timestamps are built and sorted, validation lists every problem, and the real CSV loads with 9,357 rows and 14 months |
-| `test_splits.py` | 5 | Months before the reference and partial months are skipped, a missing reference month fails, and batches are correct |
-| `test_monitor.py` | 8 | No drift when a month matches the reference, drift found and the gate failing when a month is shifted, every column scored including names with brackets, HTML saved, and the gate threshold at its edges |
-| `test_timeline.py` | 3 | Group drift shares, device downtime, and a full timeline run writing every output |
-| `test_model.py` | 5 | No missing values in model rows, the holdout is the latest data, the model learns, an alert fires only when the CO relationship changes, and the plot is saved |
+| File               | Tests | What they check                                                                                                                                                                                           |
+| ------------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test_data.py`     | 9     | The raw format is parsed, `-200` becomes missing, `NMHC(GT)` is dropped, timestamps are built and sorted, validation lists every problem, and the real CSV loads with 9,357 rows and 14 months            |
+| `test_splits.py`   | 5     | Months before the reference and partial months are skipped, a missing reference month fails, and batches are correct                                                                                      |
+| `test_monitor.py`  | 8     | No drift when a month matches the reference, drift found and the gate failing when a month is shifted, every column scored including names with brackets, HTML saved, and the gate threshold at its edges |
+| `test_timeline.py` | 3     | Group drift shares, device downtime, and a full timeline run writing every output                                                                                                                         |
+| `test_model.py`    | 5     | No missing values in model rows, the holdout is the latest data, the model learns, an alert fires only when the CO relationship changes, and the plot is saved                                            |
 
 The tests use a synthetic dataset written in the exact raw UCI format, from 10 March to 3 July 2004, so it has a partial first month, the reference month, two months to monitor, and a partial last month, like the real file. Some tests shift a month by two standard deviations or change how CO relates to the sensors, so the right answers are known in advance. **All 30 tests pass** in about 6 seconds locally, and in CI.
 
@@ -223,19 +223,19 @@ The tests use a synthetic dataset written in the exact raw UCI format, from 10 M
 
 ### Drift timeline
 
-| Month | Drift share | Sensors | Ground truth | Weather | Gate | Missing | Device down |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2004-05 | 0.25 | 0.2 | 0.00 | 0.67 | Passed | 0.06 | 0.02 |
-| 2004-06 | 0.42 | 0.4 | 0.00 | 1.00 | Passed | 0.06 | 0.05 |
-| 2004-07 | 0.50 | 0.4 | 0.25 | 1.00 | Passed | 0.03 | 0.00 |
-| 2004-08 | **0.92** | 0.8 | 1.00 | 1.00 | Failed | **0.13** | 0.07 |
-| 2004-09 | 0.58 | 0.4 | 0.50 | 1.00 | Failed | 0.10 | 0.02 |
-| 2004-10 | 0.67 | 0.6 | 0.50 | 1.00 | Failed | 0.12 | 0.00 |
-| 2004-11 | 0.67 | 0.6 | 0.50 | 1.00 | Failed | 0.02 | 0.00 |
-| 2004-12 | 0.75 | 0.6 | 0.75 | 1.00 | Failed | 0.12 | **0.11** |
-| 2005-01 | 0.58 | 0.4 | 0.50 | 1.00 | Failed | 0.08 | 0.08 |
-| 2005-02 | 0.75 | 0.8 | 0.75 | 0.67 | Failed | 0.09 | **0.11** |
-| 2005-03 | 0.50 | 0.4 | 0.50 | 0.67 | Passed | 0.01 | 0.00 |
+| Month   | Drift share | Sensors | Ground truth | Weather | Gate   | Missing  | Device down |
+| ------- | ----------- | ------- | ------------ | ------- | ------ | -------- | ----------- |
+| 2004-05 | 0.25        | 0.2     | 0.00         | 0.67    | Passed | 0.06     | 0.02        |
+| 2004-06 | 0.42        | 0.4     | 0.00         | 1.00    | Passed | 0.06     | 0.05        |
+| 2004-07 | 0.50        | 0.4     | 0.25         | 1.00    | Passed | 0.03     | 0.00        |
+| 2004-08 | **0.92**    | 0.8     | 1.00         | 1.00    | Failed | **0.13** | 0.07        |
+| 2004-09 | 0.58        | 0.4     | 0.50         | 1.00    | Failed | 0.10     | 0.02        |
+| 2004-10 | 0.67        | 0.6     | 0.50         | 1.00    | Failed | 0.12     | 0.00        |
+| 2004-11 | 0.67        | 0.6     | 0.50         | 1.00    | Failed | 0.02     | 0.00        |
+| 2004-12 | 0.75        | 0.6     | 0.75         | 1.00    | Failed | 0.12     | **0.11**    |
+| 2005-01 | 0.58        | 0.4     | 0.50         | 1.00    | Failed | 0.08     | 0.08        |
+| 2005-02 | 0.75        | 0.8     | 0.75         | 0.67    | Failed | 0.09     | **0.11**    |
+| 2005-03 | 0.50        | 0.4     | 0.50         | 0.67    | Passed | 0.01     | 0.00        |
 
 The gate failed in **7 of 11 months**.
 
@@ -250,21 +250,21 @@ The gate failed in **7 of 11 months**.
 
 ### Model performance
 
-The model's baseline on the held-out end of April is **MAE 0.36, RMSE 0.44, R² 0.91**.
+The model's baseline on the held-out end of April is **MAE 0.36, RMSE 0.44, R^2 0.91**.
 
-| Month | Rows | MAE | RMSE | R² | MAE vs baseline | Alert |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2004-05 | 592 | 0.39 | 0.49 | 0.83 | 1.08 | No |
-| 2004-06 | 607 | 0.38 | 0.49 | 0.82 | 1.06 | No |
-| 2004-07 | 558 | 0.50 | 0.61 | 0.69 | 1.38 | No |
-| 2004-08 | 428 | 0.40 | 0.52 | **0.19** | 1.10 | No |
-| 2004-09 | 555 | 0.35 | 0.47 | 0.89 | 0.98 | No |
-| 2004-10 | 392 | **0.62** | 0.76 | 0.78 | **1.71** | **Yes** |
-| 2004-11 | 679 | 0.50 | 0.79 | 0.83 | 1.38 | No |
-| 2004-12 | 561 | 0.41 | 0.69 | 0.82 | 1.15 | No |
-| 2005-01 | 616 | 0.50 | 0.78 | 0.71 | 1.38 | No |
-| 2005-02 | 588 | 0.32 | 0.49 | 0.84 | 0.90 | No |
-| 2005-03 | 723 | 0.37 | 0.54 | 0.85 | 1.02 | No |
+| Month   | Rows | MAE      | RMSE | R^2      | MAE vs baseline | Alert   |
+| ------- | ---- | -------- | ---- | -------- | --------------- | ------- |
+| 2004-05 | 592  | 0.39     | 0.49 | 0.83     | 1.08            | No      |
+| 2004-06 | 607  | 0.38     | 0.49 | 0.82     | 1.06            | No      |
+| 2004-07 | 558  | 0.50     | 0.61 | 0.69     | 1.38            | No      |
+| 2004-08 | 428  | 0.40     | 0.52 | **0.19** | 1.10            | No      |
+| 2004-09 | 555  | 0.35     | 0.47 | 0.89     | 0.98            | No      |
+| 2004-10 | 392  | **0.62** | 0.76 | 0.78     | **1.71**        | **Yes** |
+| 2004-11 | 679  | 0.50     | 0.79 | 0.83     | 1.38            | No      |
+| 2004-12 | 561  | 0.41     | 0.69 | 0.82     | 1.15            | No      |
+| 2005-01 | 616  | 0.50     | 0.78 | 0.71     | 1.38            | No      |
+| 2005-02 | 588  | 0.32     | 0.49 | 0.84     | 0.90            | No      |
+| 2005-03 | 723  | 0.37     | 0.54 | 0.85     | 1.02            | No      |
 
 The data drifted a lot, but the model mostly did not break.
 
